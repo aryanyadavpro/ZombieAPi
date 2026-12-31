@@ -109,14 +109,14 @@ jobs:
           docker build -f backend/Dockerfile -t zombieapi-backend:ci .
           docker build -f frontend/Dockerfile -t zombieapi-frontend:ci ./frontend
       - name: Trivy scan backend
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: zombieapi-backend:ci
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
       - name: Trivy scan frontend
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: zombieapi-frontend:ci
           severity: HIGH,CRITICAL
