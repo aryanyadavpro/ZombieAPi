@@ -76,6 +76,9 @@ async def test_skip_locked_worker_disjoint_claim() -> None:
 
 async def test_kong_quarantine_and_rollback_end_to_end() -> None:
     settings = get_settings()
+    service_name = os.getenv("INTEGRATION_SERVICE_NAME", settings.kong_upstream_name).strip()
+    if not service_name:
+        pytest.skip("Set INTEGRATION_SERVICE_NAME (or KONG_UPSTREAM_NAME) for routing test.")
     kong = KongAdminClient(
         base_url=settings.kong_admin_url, tls_verify=settings.kong_admin_tls_verify
     )
@@ -89,7 +92,7 @@ async def test_kong_quarantine_and_rollback_end_to_end() -> None:
         policy_short_id=policy_id[:8],
     )
     route_id, plugin_id, prev_snapshot = await kong.apply_policy(
-        service_name=settings.kong_upstream_name,
+        service_name=service_name,
         method="GET",
         path_template="/api/v1/orders/{id}",
         policy_id=policy_id,
@@ -103,9 +106,7 @@ async def test_kong_quarantine_and_rollback_end_to_end() -> None:
             assert blocked.status_code == 410
             assert blocked.json()["error"] == "endpoint_quarantined"
 
-            active_v2 = await client.get(
-                "/api/v2/orders/42", headers={"Authorization": "Bearer demo-token"}
-            )
+            active_v2 = await client.get("/api/v2/orders/42")
             assert active_v2.status_code == 200
     finally:
         await kong.rollback_policy(

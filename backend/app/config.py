@@ -51,8 +51,8 @@ class Settings(BaseSettings):
     kong_admin_url: str = "http://kong:8001"
     kong_proxy_url: str = "http://kong:8000"
     kong_admin_tls_verify: bool = True
-    kong_upstream_name: str = "demo-upstream"
-    kong_upstream_url: str = "http://demo-upstream:9000"
+    kong_upstream_name: str = ""
+    kong_upstream_url: str = ""
 
     # Cryptographic & telemetry secrets
     telemetry_ingest_token: SecretStr
@@ -146,6 +146,10 @@ class Settings(BaseSettings):
                 raise ValueError("ALLOW_PRIVATE_OPENAPI_URLS must be false outside development.")
             if len(db_pw) < 12:
                 raise ValueError("ZOMBIEAPI_APP_PASSWORD must be >= 12 chars outside development.")
+            if self.app_env == "production" and any(
+                not origin.startswith("https://") for origin in self.cors_origins_list
+            ):
+                raise ValueError("CORS_ALLOWED_ORIGINS must use https:// in production.")
 
         return self
 

@@ -6,15 +6,16 @@ ENV PIP_NO_CACHE_DIR=1 \
 
 WORKDIR /build
 COPY backend/pyproject.toml ./pyproject.toml
-COPY backend/app ./app
 
+# Install dependencies in an isolated cached layer before copying app source.
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install .
+    && /opt/venv/bin/python -c "import subprocess, tomllib; deps = tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']; subprocess.check_call(['/opt/venv/bin/pip', 'install', *deps])"
 
 FROM python:3.12-slim AS runtime
 
 ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
@@ -28,8 +29,9 @@ COPY --from=builder /opt/venv /opt/venv
 COPY backend/app /app/app
 COPY backend/alembic.ini /app/alembic.ini
 COPY backend/alembic /app/alembic
-COPY infra /app/infra
-COPY scripts /app/scripts
+COPY infra/kong /app/infra/kong
+COPY scripts/seed-admin.py /app/scripts/seed-admin.py
+COPY scripts/verify-audit-chain.py /app/scripts/verify-audit-chain.py
 
 RUN chown -R zombieapi:zombieapi /app
 

@@ -134,11 +134,12 @@ zombieapi/
 ├── README.md                  # This document
 ├── docker-compose.yml         # Hardened base stack (no exposed DB/Admin ports)
 ├── docker-compose.dev.yml     # Local dev overrides
-├── docker-compose.demo.yml    # Optional demo upstream & traffic simulator (--profile demo)
+├── docker-compose.prod.yml    # Strict production override (HTTPS, loopback bind, fail-closed)
+├── SECURITY.md                # Vulnerability disclosure & security invariants
 ├── infra/
-│   ├── postgres/init/         # Separate kong/zombieapi DBs & least-privilege roles
+│   ├── postgres/              # DB/role init, backup-db.sh & restore-db.sh
 │   ├── kong/bootstrap.py      # Idempotent Kong service, catch-all & http-log setup
-│   └── demo/                  # Synthetic OpenAPI v1 (deprecated) & v2 (active) specs
+│   └── nginx/                 # edge-tls.conf.template & kong-admin-mtls.conf.template
 ├── backend/
 │   ├── app/core/              # security, audit hash chain, redaction, rate limit, SSRF guard
 │   ├── app/services/          # normalizer, spec importer, classifier, risk scorer, anomalies, kong client, policy engine, reconciler, event bus
@@ -151,10 +152,7 @@ zombieapi/
 │   └── src/app/
 │       ├── (dashboard)/       # Overview, Inventory, Detail, Anomalies, Policies, Specs, Audit, Settings
 │       └── api/               # BFF cookie-backed auth, CSRF-checked proxy, SSE stream
-├── demo/
-│   ├── upstream/              # Synthetic documented, deprecated/zombie & shadow routes
-│   └── simulator/             # Safe localhost baseline + zombie/shadow/probe generator
-└── scripts/                   # verify-audit-chain.py, seed-demo.py, dev.ps1
+└── scripts/                   # seed-admin.py, verify-audit-chain.py, dev.ps1
 ```
 
 ---
@@ -173,28 +171,24 @@ Copy `.env.example` to `.env` and populate freshly generated random secrets (nev
 python -c "import secrets, base64; print('JWT_SIGNING_SECRET=' + secrets.token_hex(32)); print('TELEMETRY_INGEST_TOKEN=' + secrets.token_hex(32)); print('TELEMETRY_HMAC_SALT_SECRET=' + secrets.token_hex(32)); print('WEBHOOK_ENCRYPTION_KEY=' + base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
-### 2. Start the Platform + Demo Lab
+### 2. Start the Platform (Production)
+Set `APP_ENV=production`, `COOKIE_SECURE=true`, `CORS_ALLOWED_ORIGINS=https://security.example.com`, `PUBLIC_DASHBOARD_ORIGIN=https://security.example.com`, `KONG_UPSTREAM_NAME`, and `KONG_UPSTREAM_URL` in `.env`, then place a TLS terminator in front of the loopback ports (see `infra/nginx/edge-tls.conf.template`):
+
 ```powershell
 Set-Location c:\zombieapi
-docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.demo.yml --profile demo up -d --build
-docker compose exec inspection-engine python /app/scripts/seed-demo.py
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose exec inspection-engine python /app/scripts/seed-admin.py
 docker compose exec inspection-engine python /app/infra/kong/bootstrap.py
 ```
 
-### 3. Explore the Live Demo
-1. Open **`http://localhost:3000`** and sign in with your `.env` `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`.
-2. Navigate to **Specs** and upload `infra/demo/openapi-v1.yaml` (deprecated/sunset v1) and `infra/demo/openapi-v2.yaml` (active v2).
-3. Add `GET /api/v2/health` to **Policies → Protected Allowlist**.
-4. Watch **Overview** and **Anomalies** populate live via SSE as `traffic-simulator` hits:
-   - `GET /api/v2/orders/{order_id}` → `DOCUMENTED` (`LOW`)
-   - `GET /api/v1/orders/{order_id}` → `ZOMBIE` (`CRITICAL` when unauthenticated)
-   - `GET /api/internal/export-users` & `GET /api/v1/debug/env-summary` → `SHADOW` (`HIGH`/`CRITICAL`)
-   - `/.env` & `/wp-login.php` → filtered as `PROBE_NOISE` (no inventory pollution!)
-5. Switch mode from `DRY_RUN` to `SEMI_AUTO`, approve the quarantine policy for `/api/v1/orders/{id}`, and test:
-   - `http://localhost:8000/api/v1/orders/42` → **`410 Gone`** `{"error":"endpoint_quarantined","reference_id":"..."}`
-   - `http://localhost:8000/api/v2/orders/42` → **`200 OK`** (unaffected!)
-6. Click **Rollback** → `/api/v1/orders/42` immediately returns `200 OK`.
-7. Navigate to **Audit Log** → **Verify Chain Integrity** → confirms cryptographic hash chain is `VALID`.
+### 3. Connect Services & Verify
+1. Open your dashboard (`http://localhost:3000` in dev, or your HTTPS domain in prod) and sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`.
+2. Navigate to **Websites** (`/services`) to register and connect any upstream API/website (SSRF-guarded public HTTPS URLs) or configure Kong directly via `infra/kong/bootstrap.py`.
+3. Navigate to **Specs** (`/specs`) and upload your OpenAPI 3.0/3.1 YAML/JSON specification (or configure an HMAC-signed CI/CD webhook) so matching routes classify as `DOCUMENTED`.
+4. Add critical health/auth routes to **Policies → Protected Allowlist**.
+5. Keep `DRY_RUN` enabled while verifying discovery; switch to `SEMI_AUTO` or `AUTO_ENFORCE` only after validating policies and circuit breakers.
+6. Navigate to **Audit Log** → **Verify Chain Integrity** (or run `.\scripts\dev.ps1 verify-audit`) to confirm the cryptographic hash chain is `VALID`.
+7. Schedule regular backups via `./infra/postgres/backup-db.sh` (or `.\scripts\dev.ps1 backup-db` on Windows) and verify restores with `./infra/postgres/restore-db.sh`.
 
 ---
 

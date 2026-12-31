@@ -1,6 +1,8 @@
-"""CLI helper to seed the initial ADMIN account, default service, and DRY_RUN settings.
+"""CLI helper to bootstrap the initial ADMIN account and fail-safe platform settings.
 
 Reads credentials strictly from environment variables (never hardcoded passwords).
+Optionally registers an initial upstream service ONLY when both KONG_UPSTREAM_NAME
+and KONG_UPSTREAM_URL are explicitly provided.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from app.db.models.enums import EnvTier, UserRole
 from app.db.session import dispose_engine, get_session_factory
 
 
-async def seed() -> None:
+async def seed_admin() -> None:
     settings = get_settings()
     admin_email = os.getenv("SEED_ADMIN_EMAIL", "").strip().lower()
     admin_password = os.getenv("SEED_ADMIN_PASSWORD", "")
@@ -56,7 +58,7 @@ async def seed() -> None:
         else:
             print(f"ADMIN user already exists: {admin_email}")
 
-        # Ensure default platform settings (always start DRY_RUN fail-safe)
+        # Ensure default platform settings exist (always start DRY_RUN fail-safe)
         defaults = {
             "enforcement_mode": {"value": settings.default_enforcement_mode},
             "auto_quarantine_risk_threshold": {"value": settings.auto_quarantine_risk_threshold},
@@ -71,30 +73,33 @@ async def seed() -> None:
             if existing_setting is None:
                 session.add(PlatformSetting(key=key, value=value, updated_by=admin_user.id))
 
-        # Ensure default demo service registration exists
-        svc_name = settings.kong_upstream_name
-        svc_res = await session.execute(select(ApiService).where(ApiService.name == svc_name))
-        if svc_res.scalar_one_or_none() is None:
-            session.add(
-                ApiService(
-                    name=svc_name,
-                    host=settings.kong_upstream_url,
-                    environment=EnvTier.DEV if settings.app_env == "development" else EnvTier.PROD,
-                    owner_team="platform",
-                    is_active=True,
+        svc_name = settings.kong_upstream_name.strip()
+        svc_url = settings.kong_upstream_url.strip()
+        if svc_name and svc_url:
+            svc_res = await session.execute(select(ApiService).where(ApiService.name == svc_name))
+            if svc_res.scalar_one_or_none() is None:
+                session.add(
+                    ApiService(
+                        name=svc_name,
+                        host=svc_url,
+                        environment=(
+                            EnvTier.DEV if settings.app_env == "development" else EnvTier.PROD
+                        ),
+                        owner_team="platform",
+                        is_active=True,
+                    )
                 )
-            )
-            print(f"Registered default service: {svc_name}")
+                print(f"Registered initial service: {svc_name}")
 
         await session.commit()
 
     await dispose_engine()
-    print("Seed completed successfully.")
+    print("Admin bootstrap completed successfully.")
 
 
 if __name__ == "__main__":
     try:
-        asyncio.run(seed())
+        asyncio.run(seed_admin())
     except Exception as exc:  # pragma: no cover
-        print(f"Seed failed: {exc}", file=sys.stderr)
+        print(f"Bootstrap failed: {exc}", file=sys.stderr)
         sys.exit(1)

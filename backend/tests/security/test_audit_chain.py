@@ -59,10 +59,17 @@ def test_valid_chain_passes_and_tamper_fails() -> None:
     assert bad.broken_at_seq == 2
     assert bad.reason == "entry_hash_mismatch"
 
-    # Delete row 2 (sequence gap)
+    # Delete row 2 (must fail cryptographically via prev_hash mismatch)
     deleted = verify_chain_rows([r1, r3])
     assert deleted.valid is False
     assert deleted.broken_at_seq == 3
+    assert deleted.reason == "prev_hash_mismatch"
+
+    # Rolled-back BIGSERIAL insert leaves a seq gap while prev_hash remains unbroken
+    r_after_rollback = _make_row(4, r1.entry_hash, "service.deleted", {"name": "old"})
+    gap_ok = verify_chain_rows([r1, r_after_rollback])
+    assert gap_ok.valid is True
+    assert gap_ok.checked_count == 2
 
 
 def test_redaction_strips_secrets() -> None:

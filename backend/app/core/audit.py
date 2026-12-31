@@ -89,14 +89,16 @@ def verify_chain_rows(rows: Iterable[AuditChainRow]) -> AuditVerificationResult:
     last_hash: str | None = None
 
     for row in rows:
-        if last_seq is not None and row.seq != last_seq + 1:
+        # PostgreSQL BIGSERIAL sequences are non-transactional, so rolled-back inserts can
+        # leave harmless seq gaps while the cryptographic prev_hash chain stays unbroken.
+        if last_seq is not None and row.seq <= last_seq:
             return AuditVerificationResult(
                 valid=False,
                 checked_count=checked,
                 last_seq=last_seq,
                 last_hash=last_hash,
                 broken_at_seq=row.seq,
-                reason=f"sequence_gap_between_{last_seq}_and_{row.seq}",
+                reason=f"sequence_not_monotonic_{last_seq}_to_{row.seq}",
             )
         if row.prev_hash != expected_prev:
             return AuditVerificationResult(

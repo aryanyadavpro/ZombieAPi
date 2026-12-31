@@ -205,12 +205,12 @@ flowchart TB
 ```text
 c:\zombieapi\
 ├── 📄 Docs (Root)          → README.md · PROJECT_GUIDE.md · CONTEXT.md · IMPLEMENTATION_PLAN.md · STEPS.md · AGENTS.md
-├── ⚙️ Runtime & Secrets    → .env.example · .gitignore · docker-compose.{yml,dev.yml,demo.yml}
-├── 🛠️ scripts/             → dev.ps1 · seed-demo.py · verify-audit-chain.py
+├── ⚙️ Runtime & Secrets    → .env.example · .gitignore · docker-compose.{yml,dev.yml,prod.yml}
+├── 🛠️ scripts/             → dev.ps1 · seed-admin.py · verify-audit-chain.py
 ├── 🏗️ infra/
-│   ├── postgres/init/      → 01-init-dbs-and-roles.sh (separate kong & zombieapi DBs + roles)
+│   ├── postgres/           → init/01-init-dbs-and-roles.sh · backup-db.sh · restore-db.sh
 │   ├── kong/               → bootstrap.py (catch-all route + safe http-log plugin)
-│   └── demo/               → openapi-v1.yaml (deprecated) · openapi-v2.yaml (active)
+│   └── nginx/              → edge-tls.conf.template · kong-admin-mtls.conf.template
 ├── 🐍 backend/
 │   ├── alembic/versions/   → Versioned database migrations (forward & rollback)
 │   ├── app/

@@ -26,7 +26,6 @@ _BLOCKED_HOSTNAMES = frozenset(
         "inspection-engine",
         "worker",
         "dashboard",
-        "demo-upstream",
         "metadata.google.internal",
         "metadata",
     }

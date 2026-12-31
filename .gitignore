@@ -51,6 +51,7 @@ pnpm-debug.log*
 bandit-report.*
 
 # Databases / Backups / Logs / Temp
+backups/
 *.sql.dump
 *.dump
 *.bak

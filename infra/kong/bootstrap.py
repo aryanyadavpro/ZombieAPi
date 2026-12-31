@@ -1,7 +1,7 @@
 """Idempotent Kong Gateway bootstrapper for Zombie API Discovery & Defence Platform.
 
 Configures:
-1. Target upstream service (e.g., demo-upstream -> http://demo-upstream:9000)
+1. Target upstream service (from KONG_UPSTREAM_NAME -> KONG_UPSTREAM_URL)
 2. Low-priority catch-all discovery route (`zombieapi-catchall`, regex_priority=-100)
    so undocumented shadow and retired routes still hit Kong and emit telemetry.
 3. Global metadata-only `http-log` plugin posting sanitized JSON events to
@@ -145,8 +145,8 @@ async def ensure_http_log_plugin(
 
 async def bootstrap() -> None:
     admin_url = _require_env("KONG_ADMIN_URL", "http://kong:8001").rstrip("/")
-    service_name = _require_env("KONG_UPSTREAM_NAME", "demo-upstream")
-    upstream_url = _require_env("KONG_UPSTREAM_URL", "http://demo-upstream:9000")
+    service_name = _require_env("KONG_UPSTREAM_NAME")
+    upstream_url = _require_env("KONG_UPSTREAM_URL")
     telemetry_url = _require_env(
         "TELEMETRY_ENDPOINT_URL",
         "http://inspection-engine:8000/internal/v1/telemetry/kong",

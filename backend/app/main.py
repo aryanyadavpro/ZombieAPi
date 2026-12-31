@@ -100,7 +100,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         request: Request, _exc: RequestValidationError
     ) -> JSONResponse:
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "error": "validation_error",
                 "request_id": getattr(request.state, "request_id", None),

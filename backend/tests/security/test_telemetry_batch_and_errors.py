@@ -88,3 +88,70 @@ def test_settings_fail_closed_in_production_and_reject_weak_secrets() -> None:
             telemetry_hmac_salt_secret=valid_secret,
             webhook_encryption_key=valid_key,
         )
+
+    with pytest.raises(ValidationError, match="https://"):
+        Settings(
+            _env_file=None,  # type: ignore[call-arg]
+            app_env="production",
+            cookie_secure=True,
+            cors_allowed_origins="http://dashboard.example.com",
+            zombieapi_app_password=secrets.token_urlsafe(16),
+            jwt_signing_secret=valid_secret,
+            telemetry_ingest_token=valid_secret,
+            telemetry_hmac_salt_secret=valid_secret,
+            webhook_encryption_key=valid_key,
+        )
+
+    prod_ok = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        app_env="production",
+        cookie_secure=True,
+        cors_allowed_origins="https://dashboard.example.com",
+        zombieapi_app_password=secrets.token_urlsafe(16),
+        jwt_signing_secret=valid_secret,
+        telemetry_ingest_token=valid_secret,
+        telemetry_hmac_salt_secret=valid_secret,
+        webhook_encryption_key=valid_key,
+    )
+    assert prod_ok.kong_upstream_name == ""
+    assert prod_ok.kong_upstream_url == ""
+    assert prod_ok.default_enforcement_mode == "DRY_RUN"
+
+
+async def test_telemetry_service_autocreate_has_no_demo_fallback() -> None:
+    from app.services.telemetry_ingest import _get_or_create_service
+
+    class _NoExistingResult:
+        def scalar_one_or_none(self) -> None:
+            return None
+
+    class _CaptureSession:
+        def __init__(self) -> None:
+            self.added: list[object] = []
+
+        async def execute(self, _stmt: object) -> _NoExistingResult:
+            return _NoExistingResult()
+
+        def add(self, obj: object) -> None:
+            self.added.append(obj)
+
+        async def flush(self) -> None:
+            return None
+
+    valid_key = Fernet.generate_key().decode("utf-8")
+    valid_secret = secrets.token_hex(32)
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        app_env="production",
+        cookie_secure=True,
+        cors_allowed_origins="https://dashboard.example.com",
+        zombieapi_app_password=secrets.token_urlsafe(16),
+        jwt_signing_secret=valid_secret,
+        telemetry_ingest_token=valid_secret,
+        telemetry_hmac_salt_secret=valid_secret,
+        webhook_encryption_key=valid_key,
+    )
+    sess = _CaptureSession()
+    svc = await _get_or_create_service(sess, "my-real-api", settings)  # type: ignore[arg-type]
+    assert svc.host == "unregistered://pending-sync"
+    assert "demo" not in svc.host

@@ -13,6 +13,23 @@ interface ProbeResult {
   error?: string | null;
 }
 
+function normalizeProbeLine(raw: string, activeHost?: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (activeHost && /^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      const base = new URL(activeHost);
+      if (parsed.origin === base.origin) {
+        return parsed.pathname || "/";
+      }
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+}
+
 export default function ServicesPage() {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
@@ -66,7 +83,7 @@ export default function ServicesPage() {
     mutationFn: (id: string) => {
       const paths = pathsText
         .split(/\r?\n/)
-        .map((p) => p.trim())
+        .map((p) => normalizeProbeLine(p, activeService?.host))
         .filter(Boolean);
       return apiFetch<ProbeResult[]>(`/api/proxy/services/${id}/probe`, {
         method: "POST",
@@ -179,6 +196,10 @@ export default function ServicesPage() {
             placeholder="/&#10;/chat&#10;/api/health"
             className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono"
           />
+          <p className="text-xs text-slate-500">
+            One path per line. Pasting a full URL for the active website automatically strips its
+            domain and query string; other origins are rejected.
+          </p>
           <button
             type="submit"
             disabled={!activeService || probe.isPending}

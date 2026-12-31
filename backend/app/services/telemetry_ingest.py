@@ -95,9 +95,16 @@ async def _get_or_create_service(
     if service is not None:
         return service
 
+    configured_name = settings.kong_upstream_name.strip()
+    configured_url = settings.kong_upstream_url.strip()
+    host = (
+        configured_url
+        if configured_url and configured_name and service_name == configured_name
+        else "unregistered://pending-sync"
+    )
     service = ApiService(
         name=service_name[:100],
-        host=settings.kong_upstream_url,
+        host=host,
         environment=EnvTier.DEV if settings.app_env == "development" else EnvTier.PROD,
         is_active=True,
     )
@@ -124,7 +131,7 @@ async def ingest_kong_batch(
         if meta is None:
             continue
 
-        svc_name = (meta.service_name or settings.kong_upstream_name).strip()[:100]
+        svc_name = (meta.service_name or settings.kong_upstream_name or "unassigned").strip()[:100]
         service = service_cache.get(svc_name)
         if service is None:
             service = await _get_or_create_service(session, svc_name, settings)

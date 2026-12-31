@@ -43,8 +43,8 @@ Never weaken or violate any of these rules to "make tests pass" or "speed up a d
 9. **Sanitized Responses & Structured Logging:**
    - Public error responses (including Kong `request-termination` bodies and FastAPI exception handlers) must never return stack traces, SQL errors, internal hostnames, Kong IDs, or secret fragments—return a sanitized error code and correlation `request_id`.
    - Pass all structured log dicts through `core/redaction.py`.
-10. **Synthetic Demo Isolation:**
-    - `demo/` services must only run under Docker Compose `--profile demo`, return strictly fake synthetic data, and never be imported by `backend/` or `frontend/`.
+10. **No Demo Artifacts in Production:**
+    - Never introduce synthetic demo services, hardcoded fallback upstreams (e.g. `demo-upstream`), or fake credentials into base/production Compose files, backend defaults, or frontend bundles.
 
 ---
 
@@ -60,7 +60,7 @@ Place code strictly according to the canonical layout in [CONTEXT.md](./CONTEXT.
 - `backend/app/worker.py` — Runs background tasks via PostgreSQL `FOR UPDATE SKIP LOCKED` and periodic schedules; shares `backend/app/` codebase with zero duplicated business logic.
 - `frontend/src/app/api/` — Next.js BFF proxy routes. Validate `Origin`/`Host` header on every state-changing method (`POST`, `PUT`, `PATCH`, `DELETE`), enforce cookie flags, forward allowlisted headers only, and never allow SSRF path traversal (`..`, arbitrary upstream host injection) when proxying to `BACKEND_INTERNAL_URL`.
 - `frontend/src/components/` — Reusable UI components. Never render untrusted strings (endpoint paths, query keys, user notes, spec titles) via `dangerouslySetInnerHTML`.
-- `infra/` — PostgreSQL init SQL, Kong bootstrap script, demo OpenAPI specs.
+- `infra/` — PostgreSQL init/backup scripts, Kong bootstrap script, and production Nginx TLS/mTLS templates.
 
 ---
 

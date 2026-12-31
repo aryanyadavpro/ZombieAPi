@@ -115,9 +115,9 @@ flowchart LR
 | Network | `internal` Flag | Members | Purpose |
 | --- | --- | --- | --- |
 | `edge_net` | `false` | `kong`, `dashboard` (dev/ingress) | Accepts client API traffic (`:8000/:8443`) and UI traffic (`:3000`). |
-| `upstream_net` | `true` | `kong`, `demo-upstream` | Kong-to-upstream proxy traffic only; upstreams cannot be reached directly from the host. |
+| `upstream_net` | `true` | `kong`, internal upstreams | Kong-to-upstream proxy traffic only; private upstreams cannot be reached directly from the host. |
 | `kong_telemetry_net` | `true` | `kong`, `inspection-engine` | Kong `http-log` delivery to `/internal/v1/telemetry/kong`. |
-| `kong_admin_net` | `true` | `kong`, `inspection-engine`, `worker` | **Strictly isolated** Kong Admin API (`:8001`). Never attached to `dashboard`, `edge_net`, or `demo-upstream`. |
+| `kong_admin_net` | `true` | `kong`, `inspection-engine`, `worker` | **Strictly isolated** Kong Admin API (`:8001`). Never attached to `dashboard`, `edge_net`, or upstreams. |
 | `db_net` | `true` | `postgres`, `kong`, `inspection-engine`, `worker` | PostgreSQL traffic (`:5432`). Never exposed externally in staging/prod. |
 | `ui_backend_net` | `true` | `dashboard`, `inspection-engine` | Next.js BFF server-side calls to `inspection-engine:8000`. |
 

@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1 helper script for Zombie API Discovery & Defence Platform
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("secrets", "verify-backend", "verify-frontend", "up-demo", "down", "verify-audit")]
+    [ValidateSet("secrets", "verify-backend", "verify-frontend", "up", "up-prod", "down", "seed-admin", "verify-audit", "backup-db")]
     [string]$Task = "verify-backend"
 )
 
@@ -24,18 +24,39 @@ switch ($Task) {
         Set-Location "$Root\frontend"
         npm run lint
         npm run typecheck
+        npm test
         npm run build
     }
-    "up-demo" {
+    "up" {
         Set-Location $Root
-        docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.demo.yml --profile demo up -d --build
+        docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+    }
+    "up-prod" {
+        Set-Location $Root
+        docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
     }
     "down" {
         Set-Location $Root
-        docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.demo.yml --profile demo down
+        docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+    }
+    "seed-admin" {
+        Set-Location $Root
+        docker compose exec inspection-engine python /app/scripts/seed-admin.py
     }
     "verify-audit" {
         Set-Location $Root
         docker compose exec inspection-engine python /app/scripts/verify-audit-chain.py
+    }
+    "backup-db" {
+        Set-Location $Root
+        New-Item -ItemType Directory -Force "$Root\backups" | Out-Null
+        $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
+        $out = "$Root\backups\zombieapi-$stamp.dump"
+        docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$ZOMBIEAPI_DB_NAME" -Fc -f /tmp/zombieapi-backup.dump'
+        docker compose cp postgres:/tmp/zombieapi-backup.dump $out
+        docker compose exec -T postgres rm -f /tmp/zombieapi-backup.dump
+        $hash = (Get-FileHash -Algorithm SHA256 $out).Hash.ToLower()
+        "$hash  $(Split-Path -Leaf $out)" | Set-Content -Path "$out.sha256" -Encoding ascii
+        Write-Output "Backup saved: $out"
     }
 }

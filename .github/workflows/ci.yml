@@ -76,9 +76,32 @@ jobs:
       - run: npm run build
       - run: npm audit --audit-level=high
 
+  compose-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose manifests with ephemeral CI values
+        run: |
+          export POSTGRES_SUPERUSER=ci_super
+          export POSTGRES_SUPERUSER_PASSWORD="$(openssl rand -base64 18)"
+          export ZOMBIEAPI_MIGRATOR_PASSWORD="$(openssl rand -base64 18)"
+          export ZOMBIEAPI_APP_PASSWORD="$(openssl rand -base64 18)"
+          export KONG_DB_PASSWORD="$(openssl rand -base64 18)"
+          export JWT_SIGNING_SECRET="$(openssl rand -hex 32)"
+          export TELEMETRY_INGEST_TOKEN="$(openssl rand -hex 32)"
+          export TELEMETRY_HMAC_SALT_SECRET="$(openssl rand -hex 32)"
+          export WEBHOOK_ENCRYPTION_KEY="$(python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+          export CORS_ALLOWED_ORIGINS="https://dashboard.example.com"
+          export PUBLIC_DASHBOARD_ORIGIN="https://dashboard.example.com"
+          export KONG_UPSTREAM_NAME="primary-api"
+          export KONG_UPSTREAM_URL="https://api.example.com"
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
   container-scan:
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    needs: [backend, frontend, compose-validate]
     steps:
       - uses: actions/checkout@v4
       - name: Build images

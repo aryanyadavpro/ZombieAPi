@@ -427,7 +427,7 @@ entry_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 Kong runs in DB-backed mode against logical database `kong`. `bootstrap.py` is idempotent and configures:
 
-1. **Upstream Service** (e.g., `demo-upstream` → `http://demo-upstream:9000` inside `upstream_net`).
+1. **Upstream Service** (configured via `KONG_UPSTREAM_NAME` → `KONG_UPSTREAM_URL` or via the `/services` UI).
 2. **Catch-All Discovery Route** (`name: zombieapi-catchall`, `paths: ["/"]`, `strip_path: false`, `regex_priority: -100`): ensures *every* request—including undocumented shadow routes and retired v1 routes—hits Kong and emits telemetry, without overriding higher-priority enforcement routes.
 3. **Global Safe-Metadata `http-log` Plugin**:
    - `http_endpoint`: `http://inspection-engine:8000/internal/v1/telemetry/kong`
