@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info:
+  title: Demo Orders API v2 (Active)
+  version: "2.0.0"
+  description: >
+    Canonical active OpenAPI specification for the synthetic demo upstream.
+    Endpoints listed here should be classified as DOCUMENTED (or ALLOWLISTED for health).
+paths:
+  /api/v2/health:
+    get:
+      operationId: healthCheckV2
+      summary: Service liveness check
+      deprecated: false
+      security: []
+      responses:
+        "200":
+          description: Healthy
+  /api/v2/orders:
+    get:
+      operationId: listOrdersV2
+      summary: List paginated orders
+      deprecated: false
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Paginated synthetic orders
+  /api/v2/orders/{order_id}:
+    get:
+      operationId: getOrderV2
+      summary: Fetch a single order by numeric ID
+      deprecated: false
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Single synthetic order
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

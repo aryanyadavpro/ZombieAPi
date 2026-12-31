@@ -1,0 +1,31 @@
+# =============================================================================
+# Kong Gateway 3.x Configuration Template (Reference)
+# Used when rendering custom kong.conf in production / mTLS deployments.
+# In Docker Compose, equivalent KONG_* env vars are supplied cleanly.
+# =============================================================================
+
+database = postgres
+pg_host = ${POSTGRES_HOST}
+pg_port = ${POSTGRES_PORT}
+pg_user = ${KONG_DB_USER}
+pg_password = ${KONG_DB_PASSWORD}
+pg_database = ${KONG_DB_NAME}
+
+# Proxy listener (exposed externally)
+proxy_listen = 0.0.0.0:8000, 0.0.0.0:8443 ssl http2
+
+# Admin API listener (STRICTLY internal network; wrap with mTLS proxy in prod)
+admin_listen = 0.0.0.0:8001
+admin_gui_listen = off
+
+# Security hardening
+server_tokens = off
+latency_tokens = off
+headers = off
+anonymous_reports = off
+real_ip_recursive = off
+log_level = notice
+trusted_ips = 127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+
+# Enabled plugins (official built-in only — zero custom hot-path Lua)
+plugins = http-log,response-transformer,rate-limiting,ip-restriction,request-termination

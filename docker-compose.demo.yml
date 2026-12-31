@@ -1,0 +1,51 @@
+# =============================================================================
+# Synthetic Demo Lab Profile (NEVER enable in production)
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.demo.yml --profile demo up -d --build
+# =============================================================================
+
+services:
+  demo-upstream:
+    profiles: ["demo"]
+    build:
+      context: ./demo/upstream
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - upstream_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/api/v2/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  traffic-simulator:
+    profiles: ["demo"]
+    build:
+      context: ./demo/simulator
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      kong:
+        condition: service_healthy
+      demo-upstream:
+        condition: service_healthy
+    environment:
+      TARGET_GATEWAY_URL: http://kong:8000
+      REQUEST_INTERVAL_SECONDS: "2.0"
+    networks:
+      - edge_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

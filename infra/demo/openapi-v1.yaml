@@ -1,0 +1,48 @@
+openapi: 3.1.0
+info:
+  title: Demo Orders API v1 (Deprecated Legacy)
+  version: "1.0.0"
+  description: >
+    Synthetic legacy OpenAPI specification used to demonstrate ZOMBIE API detection.
+    Endpoints below are marked deprecated with a past x-sunset date yet still serve traffic
+    on the demo upstream until quarantined via Kong Gateway.
+x-default-sunset: "2025-01-15T00:00:00Z"
+paths:
+  /api/v1/orders/{order_id}:
+    get:
+      operationId: getOrderV1
+      summary: Legacy order lookup (retired)
+      deprecated: true
+      x-sunset: "2025-01-15T00:00:00Z"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: include_notes
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Synthetic order record
+  /api/v1/legacy-auth:
+    post:
+      operationId: legacyAuthLogin
+      summary: Retired password login endpoint
+      deprecated: true
+      x-sunset: "2025-03-01T00:00:00Z"
+      security: []
+      responses:
+        "200":
+          description: Synthetic legacy auth token response
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

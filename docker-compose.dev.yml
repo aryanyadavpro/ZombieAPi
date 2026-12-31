@@ -1,0 +1,23 @@
+# =============================================================================
+# Local Development Overrides
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# Note: Kong Admin API (:8001) remains isolated inside kong_admin_net.
+# =============================================================================
+
+services:
+  inspection-engine:
+    environment:
+      APP_ENV: development
+      COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:8080:8000"
+
+  worker:
+    environment:
+      APP_ENV: development
+      COOKIE_SECURE: "false"
+
+  dashboard:
+    environment:
+      COOKIE_SECURE: "false"

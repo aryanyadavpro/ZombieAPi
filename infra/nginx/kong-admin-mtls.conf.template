@@ -1,0 +1,36 @@
+# =============================================================================
+# Production mTLS Reverse Proxy Template for Kong OSS Admin API (:8001)
+# Because Kong OSS Admin API has no built-in RBAC/auth, deploy this sidecar in
+# staging/production to require mutual TLS client certificates issued solely to
+# `inspection-engine` and `worker`. Bind Kong Admin itself to 127.0.0.1:8001.
+# =============================================================================
+
+server {
+    listen 8444 ssl http2;
+    server_name kong-admin.internal;
+
+    ssl_protocols TLSv1.3 TLSv1.2;
+    ssl_prefer_server_ciphers on;
+    ssl_certificate /etc/mtls/server.crt;
+    ssl_certificate_key /etc/mtls/server.key;
+    ssl_client_certificate /etc/mtls/ca.crt;
+    ssl_verify_client on;
+    ssl_verify_depth 2;
+
+    server_tokens off;
+    client_max_body_size 1m;
+
+    # Allow only endpoints required by kong_client.py, reconciler.py, and bootstrap.py
+    location ~ ^/(status|services|routes|plugins)(/.*)?$ {
+        limit_except GET POST PATCH PUT DELETE { deny all; }
+        proxy_pass http://127.0.0.1:8001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Client-Cert-DN $ssl_client_s_dn;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+    }
+
+    location / {
+        return 403;
+    }
+}

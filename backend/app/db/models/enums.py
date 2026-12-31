@@ -1,0 +1,106 @@
+"""Domain enumerations shared across ORM models, services, and API schemas."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class UserRole(StrEnum):
+    ADMIN = "ADMIN"
+    SECURITY_ANALYST = "SECURITY_ANALYST"
+    DEVELOPER = "DEVELOPER"
+    VIEWER = "VIEWER"
+
+
+class EnvTier(StrEnum):
+    PROD = "prod"
+    STAGING = "staging"
+    DEV = "dev"
+
+
+class ApiClassification(StrEnum):
+    DOCUMENTED = "DOCUMENTED"
+    SHADOW = "SHADOW"
+    DEPRECATED = "DEPRECATED"
+    ZOMBIE = "ZOMBIE"
+    ORPHAN = "ORPHAN"
+    PROBE_NOISE = "PROBE_NOISE"
+    ALLOWLISTED = "ALLOWLISTED"
+
+
+class RiskSeverity(StrEnum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+
+class EnforcementState(StrEnum):
+    MONITOR = "MONITOR"
+    DEPRECATION_HEADERS = "DEPRECATION_HEADERS"
+    RATE_LIMITED = "RATE_LIMITED"
+    IP_RESTRICTED = "IP_RESTRICTED"
+    QUARANTINED = "QUARANTINED"
+    ALLOWLISTED = "ALLOWLISTED"
+
+
+class EnforcementMode(StrEnum):
+    DRY_RUN = "DRY_RUN"
+    SEMI_AUTO = "SEMI_AUTO"
+    AUTO_ENFORCE = "AUTO_ENFORCE"
+
+
+class PolicyAction(StrEnum):
+    MONITOR = "MONITOR"
+    DEPRECATION_HEADERS = "DEPRECATION_HEADERS"
+    RATE_LIMIT = "RATE_LIMIT"
+    IP_ALLOWLIST = "IP_ALLOWLIST"
+    QUARANTINE = "QUARANTINE"
+
+
+class PolicyStatus(StrEnum):
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    ACTIVE = "ACTIVE"
+    DRY_RUN = "DRY_RUN"
+    FAILED = "FAILED"
+    ROLLED_BACK = "ROLLED_BACK"
+    EXPIRED = "EXPIRED"
+
+
+class SyncState(StrEnum):
+    SYNCED = "SYNCED"
+    DRIFT_DETECTED = "DRIFT_DETECTED"
+    SYNC_ERROR = "SYNC_ERROR"
+
+
+class PolicyTrigger(StrEnum):
+    MANUAL = "MANUAL"
+    AUTO_RULE = "AUTO_RULE"
+    APPROVAL = "APPROVAL"
+
+
+class AnomalyType(StrEnum):
+    ZOMBIE_REACTIVATION = "ZOMBIE_REACTIVATION"
+    SHADOW_DISCOVERED = "SHADOW_DISCOVERED"
+    UNAUTH_2XX_ACCESS = "UNAUTH_2XX_ACCESS"
+    SPEC_METHOD_DRIFT = "SPEC_METHOD_DRIFT"
+    SPEC_PARAM_DRIFT = "SPEC_PARAM_DRIFT"
+    TRAFFIC_SPIKE = "TRAFFIC_SPIKE"
+    AUTH_FAILURE_BURST = "AUTH_FAILURE_BURST"
+    DOUBLE_ENCODING_ATTEMPT = "DOUBLE_ENCODING_ATTEMPT"
+    KONG_POLICY_DRIFT = "KONG_POLICY_DRIFT"
+    PROBE_STORM = "PROBE_STORM"
+
+
+class AnomalyStatus(StrEnum):
+    OPEN = "OPEN"
+    INVESTIGATING = "INVESTIGATING"
+    RESOLVED = "RESOLVED"
+    FALSE_POSITIVE = "FALSE_POSITIVE"
+
+
+class JobStatus(StrEnum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    DONE = "DONE"
+    FAILED = "FAILED"
