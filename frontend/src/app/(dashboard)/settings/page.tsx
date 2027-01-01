@@ -63,14 +63,14 @@ export default function SettingsPage() {
       });
     },
     onSuccess: () => {
-      setMsg("Settings updated and recorded in audit log.");
+      setMsg("Settings saved and logged.");
       setRiskThreshold("");
       setMaxPerHour("");
       setMaxTrafficPct("");
       void queryClient.invalidateQueries({ queryKey: ["settings"] });
       void queryClient.invalidateQueries({ queryKey: ["overview"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Update failed (ADMIN required)"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Could not save (Admin required)."),
   });
 
   const createUser = useMutation({
@@ -85,13 +85,13 @@ export default function SettingsPage() {
         }),
       }),
     onSuccess: () => {
-      setMsg("User account created and audited.");
+      setMsg("Team member added.");
       setNewEmail("");
       setNewName("");
       setNewPassword("");
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Failed to create user"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Could not add user."),
   });
 
   const toggleActive = useMutation({
@@ -101,10 +101,10 @@ export default function SettingsPage() {
         body: JSON.stringify({ is_active }),
       }),
     onSuccess: () => {
-      setMsg("User status updated.");
+      setMsg("Account status updated.");
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Update failed"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Update failed."),
   });
 
   function onSaveSettings(e: FormEvent) {
@@ -117,127 +117,126 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Platform Settings &amp; RBAC</h1>
-        <p className="text-sm text-slate-400">
-          Global enforcement mode, circuit breaker defaults, control-plane health, and users.
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight text-[#111318]">Settings</h1>
+        <p className="text-sm text-[#6B7182]">
+          Control protection mode, safety limits, system health, and team access.
         </p>
       </div>
 
       {msg && (
-        <div className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-xs text-indigo-200">
+        <div className="glass-panel rounded-2xl px-4 py-3 text-xs font-medium text-[#1A589E] border border-[#C6DFF9] bg-[#E7F2FE]/80">
           {msg}
         </div>
       )}
 
       {health && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="text-slate-400">PostgreSQL</div>
-            <div className="text-base font-bold text-emerald-300 uppercase">{health.database}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="glass-card rounded-[24px] p-5">
+            <div className="text-[#7B8192]">Database</div>
+            <div className="text-lg font-bold text-[#146340] uppercase mt-1">{health.database}</div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="text-slate-400">Kong Admin API (internal)</div>
+          <div className="glass-card rounded-[24px] p-5">
+            <div className="text-[#7B8192]">Kong Gateway</div>
             <div
-              className={`text-base font-bold uppercase ${
-                health.kong_admin === "ok" ? "text-emerald-300" : "text-rose-300"
+              className={`text-lg font-bold uppercase mt-1 ${
+                health.kong_admin === "ok" ? "text-[#146340]" : "text-[#A92139]"
               }`}
             >
               {health.kong_admin}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="text-slate-400">Pending Worker Jobs</div>
-            <div className="text-base font-bold tabular-nums">{health.pending_jobs}</div>
+          <div className="glass-card rounded-[24px] p-5">
+            <div className="text-[#7B8192]">Queued Tasks</div>
+            <div className="text-lg font-bold tabular-nums text-[#111318] mt-1">
+              {health.pending_jobs}
+            </div>
           </div>
         </div>
       )}
 
-      <form
-        onSubmit={onSaveSettings}
-        className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4"
-      >
-        <h2 className="text-sm font-semibold">Enforcement Mode &amp; Circuit Breakers</h2>
+      <form onSubmit={onSaveSettings} className="glass-panel rounded-[26px] p-6 space-y-4">
+        <h2 className="text-sm font-semibold text-[#111318]">Protection Mode &amp; Limits</h2>
         <select
           value={mode ?? settings?.enforcement_mode ?? "DRY_RUN"}
           onChange={(e) => setMode(e.target.value as EnforcementMode)}
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+          className="rounded-full glass-input px-4 py-2.5 text-sm max-w-full"
         >
-          <option value="DRY_RUN">DRY_RUN (Fail-safe default — zero Kong writes)</option>
-          <option value="SEMI_AUTO">SEMI_AUTO (Recommended prod — human approves quarantine)</option>
-          <option value="AUTO_ENFORCE">AUTO_ENFORCE (Guardrailed auto-quarantine)</option>
+          <option value="DRY_RUN">Preview only (DRY_RUN — safest, nothing blocked)</option>
+          <option value="SEMI_AUTO">Ask me first (SEMI_AUTO — recommended in production)</option>
+          <option value="AUTO_ENFORCE">Automatic (AUTO_ENFORCE — guarded by limits)</option>
         </select>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <label className="space-y-1">
-            <span className="text-slate-400">
-              Risk Threshold (current: {settings?.auto_quarantine_risk_threshold ?? 85})
+          <label className="space-y-1.5">
+            <span className="text-[#6B7182] pl-1">
+              Minimum risk score ({settings?.auto_quarantine_risk_threshold ?? 85})
             </span>
             <input
               type="number"
               min={50}
               max={100}
-              placeholder="50-100"
+              placeholder="50–100"
               value={riskThreshold}
               onChange={(e) => setRiskThreshold(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+              className="w-full rounded-2xl glass-input px-4 py-2.5"
             />
           </label>
-          <label className="space-y-1">
-            <span className="text-slate-400">
-              Max Auto / Hour (current: {settings?.auto_quarantine_max_per_hour ?? 5})
+          <label className="space-y-1.5">
+            <span className="text-[#6B7182] pl-1">
+              Max auto-blocks/hour ({settings?.auto_quarantine_max_per_hour ?? 5})
             </span>
             <input
               type="number"
               min={1}
               max={100}
-              placeholder="1-100"
+              placeholder="1–100"
               value={maxPerHour}
               onChange={(e) => setMaxPerHour(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+              className="w-full rounded-2xl glass-input px-4 py-2.5"
             />
           </label>
-          <label className="space-y-1">
-            <span className="text-slate-400">
-              Max Traffic % (current: {settings?.auto_quarantine_max_traffic_pct ?? 20}%)
+          <label className="space-y-1.5">
+            <span className="text-[#6B7182] pl-1">
+              Max traffic share % ({settings?.auto_quarantine_max_traffic_pct ?? 20}%)
             </span>
             <input
               type="number"
               min={1}
               max={100}
-              placeholder="1-100"
+              placeholder="1–100"
               value={maxTrafficPct}
               onChange={(e) => setMaxTrafficPct(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+              className="w-full rounded-2xl glass-input px-4 py-2.5"
             />
           </label>
         </div>
-        <button
-          type="submit"
-          className="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500"
-        >
-          Save Settings
+        <button type="submit" className="px-5 py-2.5 rounded-full text-xs font-semibold btn-dark">
+          Save settings
         </button>
       </form>
 
       {users && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
-          <h2 className="text-sm font-semibold">Users &amp; Roles</h2>
-          <form onSubmit={onCreateUser} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+        <div className="glass-panel rounded-[26px] p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-[#111318]">Team Members</h2>
+          <form
+            onSubmit={onCreateUser}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"
+          >
             <input
               type="email"
               required
               placeholder="Email"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+              className="rounded-2xl glass-input px-3.5 py-2.5"
             />
             <input
               required
               placeholder="Full name"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+              className="rounded-2xl glass-input px-3.5 py-2.5"
             />
             <input
               type="password"
@@ -246,23 +245,23 @@ export default function SettingsPage() {
               placeholder="Password (12+ chars)"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+              className="rounded-2xl glass-input px-3.5 py-2.5"
             />
             <select
               value={newRole}
               onChange={(e) => setNewRole(e.target.value as UserRole)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+              className="rounded-2xl glass-input px-3.5 py-2.5"
             >
-              <option value="VIEWER">VIEWER</option>
-              <option value="DEVELOPER">DEVELOPER</option>
-              <option value="SECURITY_ANALYST">SECURITY_ANALYST</option>
-              <option value="ADMIN">ADMIN</option>
+              <option value="VIEWER">Viewer</option>
+              <option value="DEVELOPER">Developer</option>
+              <option value="SECURITY_ANALYST">Analyst</option>
+              <option value="ADMIN">Admin</option>
             </select>
             <button
               type="submit"
-              className="rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 font-semibold py-2"
+              className="rounded-full btn-mint-soft font-semibold py-2.5"
             >
-              Add User
+              Add member
             </button>
           </form>
 
@@ -270,20 +269,22 @@ export default function SettingsPage() {
             {users.map((u) => (
               <div
                 key={u.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#111318]/[0.06] bg-white/70 px-4 py-2.5"
               >
                 <div>
-                  <span className="font-semibold">{u.full_name}</span>
-                  <span className="text-slate-400 ml-2">{u.email}</span>
+                  <span className="font-semibold text-[#111318]">{u.full_name}</span>
+                  <span className="text-[#7B8192] ml-2">{u.email}</span>
                   {!u.is_active && (
-                    <span className="ml-2 text-rose-400 font-semibold">(DISABLED)</span>
+                    <span className="ml-2 text-[#A92139] font-semibold">(Disabled)</span>
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-indigo-300">{u.role}</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-[#111318]/[0.08] font-medium text-[#4A5060]">
+                    {u.role}
+                  </span>
                   <button
                     onClick={() => toggleActive.mutate({ id: u.id, is_active: !u.is_active })}
-                    className="px-2 py-1 rounded border border-slate-700 bg-slate-900 hover:border-slate-500"
+                    className="px-3 py-1 rounded-full btn-glass font-medium"
                   >
                     {u.is_active ? "Disable" : "Enable"}
                   </button>

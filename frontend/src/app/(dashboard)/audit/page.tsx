@@ -32,19 +32,19 @@ export default function AuditPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.meta.total / data.meta.page_size)) : 1;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tamper-Evident Audit Log</h1>
-          <p className="text-sm text-slate-400">
-            Append-only SHA-256 hash-chained log. UPDATE/DELETE revoked on runtime DB role.
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight text-[#111318]">Activity Log</h1>
+          <p className="text-sm text-[#6B7182]">
+            Permanent record of every change made on your platform — nobody can edit or erase it.
           </p>
         </div>
         <button
           onClick={() => verify.mutate()}
-          className="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-600/30"
+          className="px-4 py-2 rounded-full text-xs font-semibold btn-mint-soft"
         >
-          Verify Chain Integrity
+          Check log integrity
         </button>
       </div>
 
@@ -55,52 +55,52 @@ export default function AuditPage() {
           setActionFilter(e.target.value);
           setPage(1);
         }}
-        placeholder="Filter exact action (e.g. policy.applied, auth.login_succeeded)..."
-        className="w-full max-w-md rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs"
+        placeholder="Filter action (e.g. policy.applied, auth.login_succeeded)..."
+        className="w-full max-w-md rounded-full glass-input px-4 py-2 text-xs"
       />
 
       {verifyResult && (
         <div
-          className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
+          className={`rounded-2xl border px-4 py-3 text-xs font-semibold ${
             verifyResult.valid
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-              : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+              ? "border-[#BBEAD1] bg-[#E7F7EF] text-[#146340]"
+              : "border-[#F5C6CF] bg-[#FDECEF] text-[#A92139]"
           }`}
         >
           {verifyResult.valid
-            ? `CHAIN VALID — Verified ${verifyResult.checked_count} entries (last seq #${verifyResult.last_seq ?? 0}).`
-            : `CHAIN BROKEN at seq #${verifyResult.broken_at_seq}: ${verifyResult.reason}`}
+            ? `Verified — all ${verifyResult.checked_count} entries are intact (latest #${verifyResult.last_seq ?? 0}).`
+            : `Mismatch found at entry #${verifyResult.broken_at_seq}: ${verifyResult.reason}`}
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-x-auto">
+      <div className="glass-panel rounded-[26px] overflow-x-auto">
         <table className="w-full text-xs text-left">
-          <thead className="border-b border-slate-800 text-slate-400 uppercase">
+          <thead className="glass-table-head text-[11px] uppercase tracking-wider">
             <tr>
-              <th className="px-4 py-3">Seq</th>
-              <th className="px-4 py-3">Action</th>
-              <th className="px-4 py-3">Actor</th>
-              <th className="px-4 py-3">Target</th>
-              <th className="px-4 py-3">Entry Hash</th>
-              <th className="px-4 py-3 text-right">Details</th>
+              <th className="px-5 py-3.5 font-semibold">#</th>
+              <th className="px-5 py-3.5 font-semibold">Action</th>
+              <th className="px-5 py-3.5 font-semibold">By</th>
+              <th className="px-5 py-3.5 font-semibold">Item</th>
+              <th className="px-5 py-3.5 font-semibold">Hash</th>
+              <th className="px-5 py-3.5 font-semibold text-right">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70">
+          <tbody className="glass-divider">
             {data?.items.map((row) => (
-              <tr key={row.id}>
-                <td className="px-4 py-3 font-mono tabular-nums">#{row.seq}</td>
-                <td className="px-4 py-3 font-semibold">{row.action}</td>
-                <td className="px-4 py-3 text-slate-400">{row.actor_type}</td>
-                <td className="px-4 py-3 text-slate-300">{row.target_type}</td>
-                <td className="px-4 py-3 font-mono text-emerald-300">
-                  {row.entry_hash.slice(0, 16)}…
+              <tr key={row.id} className="hover:bg-white/45 transition">
+                <td className="px-5 py-3 font-mono tabular-nums text-[#6B7182]">#{row.seq}</td>
+                <td className="px-5 py-3 font-semibold text-[#111318]">{row.action}</td>
+                <td className="px-5 py-3 text-[#6B7182]">{row.actor_type}</td>
+                <td className="px-5 py-3 text-[#4A5060]">{row.target_type}</td>
+                <td className="px-5 py-3 font-mono text-[#146340]">
+                  {row.entry_hash.slice(0, 14)}…
                 </td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-5 py-3 text-right">
                   <button
                     onClick={() => setSelected(row)}
-                    className="text-indigo-300 hover:underline"
+                    className="font-medium text-[#111318] hover:underline"
                   >
-                    Inspect
+                    View
                   </button>
                 </td>
               </tr>
@@ -110,31 +110,31 @@ export default function AuditPage() {
       </div>
 
       {selected && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-2 text-xs">
+        <div className="glass-panel rounded-[26px] p-5 space-y-2.5 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-bold">
+            <span className="font-bold text-[#111318]">
               Entry #{selected.seq} · {selected.action}
             </span>
             <button
               onClick={() => setSelected(null)}
-              className="text-slate-400 hover:text-slate-200"
+              className="text-[#6B7182] hover:text-[#111318]"
             >
               Close
             </button>
           </div>
-          <div className="font-mono text-slate-400 break-all">
+          <div className="font-mono text-[#7B8192] break-all">
             prev_hash: {selected.prev_hash}
           </div>
-          <div className="font-mono text-emerald-300 break-all">
+          <div className="font-mono text-[#146340] break-all">
             entry_hash: {selected.entry_hash}
           </div>
-          <pre className="rounded-lg bg-slate-950 border border-slate-800 p-3 overflow-x-auto text-slate-300">
+          <pre className="rounded-2xl bg-white/80 border border-[#111318]/[0.07] p-4 overflow-x-auto text-[#111318]">
             {JSON.stringify(selected.metadata_json, null, 2)}
           </pre>
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-slate-400">
+      <div className="flex items-center justify-between text-xs text-[#6B7182]">
         <span>
           Page {page} of {totalPages}
         </span>
@@ -142,14 +142,14 @@ export default function AuditPage() {
           <button
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 disabled:opacity-40"
+            className="px-4 py-1.5 rounded-full btn-glass font-medium"
           >
             Previous
           </button>
           <button
             disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 disabled:opacity-40"
+            className="px-4 py-1.5 rounded-full btn-glass font-medium"
           >
             Next
           </button>

@@ -46,7 +46,7 @@ export default function AnomaliesPage() {
         method: "POST",
         body: JSON.stringify({
           action: "QUARANTINE",
-          reason: noteById[id]?.trim() || "Escalated from anomaly triage queue",
+          reason: noteById[id]?.trim() || "Blocked from alerts queue",
           ttl_hours: 24,
         }),
       }),
@@ -57,87 +57,87 @@ export default function AnomaliesPage() {
   });
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Anomaly Triage Queue</h1>
-          <p className="text-sm text-slate-400">
-            Live detections pushed via PostgreSQL LISTEN/NOTIFY and SSE.
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight text-[#111318]">Alerts</h1>
+          <p className="text-sm text-[#6B7182]">
+            Live warnings whenever something unusual or undocumented shows up.
           </p>
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm"
+          className="rounded-full glass-input px-4 py-2 text-xs font-medium"
         >
-          <option value="">All statuses</option>
-          <option value="OPEN">OPEN</option>
-          <option value="INVESTIGATING">INVESTIGATING</option>
-          <option value="RESOLVED">RESOLVED</option>
-          <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+          <option value="">All alerts</option>
+          <option value="OPEN">Open</option>
+          <option value="INVESTIGATING">Reviewing</option>
+          <option value="RESOLVED">Done</option>
+          <option value="FALSE_POSITIVE">Safe / Ignored</option>
         </select>
       </div>
 
       <div className="space-y-3">
-        {isLoading && <div className="text-sm text-slate-400">Loading anomalies...</div>}
+        {isLoading && (
+          <div className="py-10 text-center text-sm text-[#6B7182]">Loading alerts...</div>
+        )}
         {data?.items.length === 0 && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 text-sm text-slate-400 text-center">
-            No anomalies matching this filter.
+          <div className="glass-panel rounded-[26px] p-10 text-sm text-[#6B7182] text-center">
+            All clear — no alerts in this view right now.
           </div>
         )}
         {data?.items.map((item) => (
-          <div
-            key={item.id}
-            className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2"
-          >
+          <div key={item.id} className="glass-panel rounded-[24px] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <SeverityBadge value={item.severity} />
-                <span className="text-xs font-mono text-slate-400">{item.anomaly_type}</span>
-                <span className="text-xs text-slate-500">×{item.occurrence_count}</span>
+                <span className="text-xs text-[#7B8192]">Seen ×{item.occurrence_count}</span>
               </div>
               <div className="flex items-center gap-3 text-xs">
                 {item.endpoint_id && (
                   <Link
                     href={`/endpoints/${item.endpoint_id}`}
-                    className="text-indigo-300 hover:underline"
+                    className="font-medium text-[#111318] hover:underline"
                   >
-                    Inspect endpoint →
+                    Open route →
                   </Link>
                 )}
-                <span className="text-slate-400">{item.status}</span>
+                <span className="rounded-full bg-white/80 border border-[#111318]/[0.07] px-2.5 py-0.5 text-[11px] text-[#5F6575]">
+                  {item.status.replace("_", " ")}
+                </span>
               </div>
             </div>
-            <div className="font-semibold text-sm">{item.title}</div>
-            <p className="text-xs text-slate-400">{item.description}</p>
+            <div>
+              <div className="font-semibold text-[15px] text-[#111318]">{item.title}</div>
+              <p className="text-xs text-[#6B7182] mt-0.5">{item.description}</p>
+            </div>
             <input
               value={noteById[item.id] ?? ""}
-              onChange={(e) =>
-                setNoteById((prev) => ({ ...prev, [item.id]: e.target.value }))
-              }
-              placeholder={item.resolution_notes || "Optional triage / resolution note..."}
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs"
+              onChange={(e) => setNoteById((prev) => ({ ...prev, [item.id]: e.target.value }))}
+              placeholder={item.resolution_notes || "Add a short note before closing..."}
+              className="w-full rounded-2xl glass-input px-4 py-2 text-xs"
             />
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-wrap gap-2">
               {item.endpoint_id && item.status !== "RESOLVED" && (
                 <button
                   onClick={() => escalate.mutate(item.id)}
-                  className="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600/20 border border-rose-500/40 text-rose-200"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold btn-danger-soft"
                 >
-                  Escalate to Quarantine
+                  Block route
                 </button>
               )}
               <button
                 onClick={() => updateStatus.mutate({ id: item.id, status: "RESOLVED" })}
-                className="px-2.5 py-1 rounded-md text-xs bg-emerald-600/20 border border-emerald-500/40 text-emerald-200"
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold btn-mint-soft"
               >
-                Resolve
+                Mark done
               </button>
               <button
                 onClick={() => updateStatus.mutate({ id: item.id, status: "FALSE_POSITIVE" })}
-                className="px-2.5 py-1 rounded-md text-xs bg-slate-800 border border-slate-700 text-slate-300"
+                className="px-3.5 py-1.5 rounded-full text-xs font-medium btn-glass"
               >
-                False Positive
+                Safe / ignore
               </button>
             </div>
           </div>

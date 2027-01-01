@@ -69,18 +69,18 @@ export default function SpecsPage() {
 
   const upload = useMutation({
     mutationFn: () => {
-      if (!file || !selectedService) throw new Error("Select a service and file.");
+      if (!file || !selectedService) throw new Error("Select a website and file.");
       const form = new FormData();
       form.append("service_id", selectedService);
       form.append("file", file);
       return apiFetch("/api/proxy/specs/upload", { method: "POST", body: form });
     },
     onSuccess: () => {
-      setMsg("OpenAPI specification uploaded and indexed.");
+      setMsg("API spec uploaded. Matching routes will turn Verified within ~15 seconds.");
       setFile(null);
       void queryClient.invalidateQueries({ queryKey: ["specs"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Upload failed"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Upload failed."),
   });
 
   const importUrl = useMutation({
@@ -90,21 +90,21 @@ export default function SpecsPage() {
         body: JSON.stringify({ service_id: selectedService, url }),
       }),
     onSuccess: () => {
-      setMsg("Specification imported safely from URL.");
+      setMsg("API spec imported safely from URL.");
       setUrl("");
       void queryClient.invalidateQueries({ queryKey: ["specs"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "URL import blocked/failed"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "URL import failed or blocked."),
   });
 
   const deleteSpec = useMutation({
     mutationFn: (id: string) => apiFetch(`/api/proxy/specs/${id}`, { method: "DELETE" }),
     onSuccess: () => {
-      setMsg("Specification deleted and audited.");
+      setMsg("API spec removed.");
       setInspectSpecId(null);
       void queryClient.invalidateQueries({ queryKey: ["specs"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Delete failed"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Delete failed."),
   });
 
   const createWebhook = useMutation({
@@ -116,10 +116,10 @@ export default function SpecsPage() {
     onSuccess: (created) => {
       setOneTimeSecret(created);
       setWebhookName("");
-      setMsg("Webhook client created — copy the HMAC secret now (shown once).");
+      setMsg("Webhook created — copy the secret now (shown only once).");
       void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Webhook creation failed"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Could not create webhook."),
   });
 
   const rotateWebhook = useMutation({
@@ -127,10 +127,10 @@ export default function SpecsPage() {
       apiFetch<WebhookCreated>(`/api/proxy/webhooks/clients/${id}/rotate`, { method: "POST" }),
     onSuccess: (rotated) => {
       setOneTimeSecret(rotated);
-      setMsg("Webhook HMAC secret rotated — copy the new secret now (shown once).");
+      setMsg("Webhook secret rotated — copy the new secret now (shown only once).");
       void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
     },
-    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Rotation failed"),
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : "Rotation failed."),
   });
 
   function onUpload(e: FormEvent) {
@@ -147,48 +147,45 @@ export default function SpecsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">OpenAPI Spec Registry</h1>
-        <p className="text-sm text-slate-400">
-          Upload OpenAPI 3.0/3.1 YAML/JSON specs (max 5 MB, safe parser), import via SSRF-guarded
-          HTTPS URL, or configure HMAC-signed CI/CD webhooks.
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight text-[#111318]">API Catalog</h1>
+        <p className="text-sm text-[#6B7182]">
+          Upload your official OpenAPI file (.yaml or .json) so ZombieAPI knows which routes belong
+          on each website.
         </p>
       </div>
 
       {msg && (
-        <div className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-xs text-indigo-200">
+        <div className="glass-panel rounded-2xl px-4 py-3 text-xs font-medium text-[#1A589E] border border-[#C6DFF9] bg-[#E7F2FE]/80">
           {msg}
         </div>
       )}
 
       {oneTimeSecret && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2 text-xs">
-          <div className="font-bold text-amber-200">
-            One-Time HMAC Secret for &ldquo;{oneTimeSecret.name}&rdquo; (store securely now):
+        <div className="rounded-[24px] border border-[#F4DDA3] bg-[#FFF5DE]/90 p-5 space-y-2 text-xs">
+          <div className="font-semibold text-[#8F5C06]">
+            One-time secret for &ldquo;{oneTimeSecret.name}&rdquo; — save it securely now:
           </div>
-          <div className="font-mono bg-slate-950 border border-slate-700 rounded px-3 py-2 break-all text-emerald-300">
+          <div className="font-mono bg-white/90 border border-[#F4DDA3] rounded-xl px-4 py-2.5 break-all text-[#146340]">
             {oneTimeSecret.webhook_secret}
           </div>
           <button
             onClick={() => setOneTimeSecret(null)}
-            className="text-amber-200 underline text-xs"
+            className="text-[#8F5C06] underline text-xs font-medium"
           >
-            Dismiss secret
+            Dismiss
           </button>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <form
-          onSubmit={onUpload}
-          className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3"
-        >
-          <h2 className="text-sm font-semibold">Upload Specification File</h2>
+        <form onSubmit={onUpload} className="glass-panel rounded-[26px] p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-[#111318]">Upload spec file</h2>
           <select
             value={selectedService}
             onChange={(e) => setServiceId(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs"
+            className="w-full rounded-2xl glass-input px-4 py-2.5 text-xs"
           >
             {services?.map((s) => (
               <option key={s.id} value={s.id}>
@@ -200,67 +197,76 @@ export default function SpecsPage() {
             type="file"
             accept=".yaml,.yml,.json"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="w-full text-xs text-slate-300"
+            className="w-full text-xs text-[#4A5060] file:mr-3 file:rounded-full file:border file:border-[#111318]/10 file:bg-white/85 file:px-4 file:py-1.5 file:text-xs file:font-medium file:text-[#111318] hover:file:bg-white"
           />
           <button
             type="submit"
             disabled={!file || !selectedService}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50"
+            className="px-5 py-2 rounded-full text-xs font-semibold btn-dark"
           >
-            Upload Spec
+            Upload file
           </button>
         </form>
 
-        <form
-          onSubmit={onImportUrl}
-          className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3"
-        >
-          <h2 className="text-sm font-semibold">Import From HTTPS URL (SSRF-Protected)</h2>
+        <form onSubmit={onImportUrl} className="glass-panel rounded-[26px] p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-[#111318]">Import from HTTPS link</h2>
           <input
             type="url"
-            placeholder="https://example.com/openapi.yaml"
+            placeholder="https://api.example.com/openapi.json"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs"
+            className="w-full rounded-2xl glass-input px-4 py-2.5 text-xs"
           />
+          <p className="text-[11px] text-[#7B8192]">
+            Protected against internal/private network links (max 5 MB).
+          </p>
           <button
             type="submit"
             disabled={!url || !selectedService}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 disabled:opacity-50"
+            className="px-5 py-2 rounded-full text-xs font-semibold btn-glass"
           >
-            Import Safely
+            Import link
           </button>
         </form>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-x-auto">
+      <div className="glass-panel rounded-[26px] overflow-x-auto">
         <table className="w-full text-sm text-left">
-          <thead className="border-b border-slate-800 text-xs text-slate-400 uppercase">
+          <thead className="glass-table-head text-[11px] uppercase tracking-wider">
             <tr>
-              <th className="px-4 py-3">Title</th>
-              <th className="px-4 py-3">Version</th>
-              <th className="px-4 py-3">Format</th>
-              <th className="px-4 py-3">SHA-256</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-5 py-3.5 font-semibold">Title</th>
+              <th className="px-5 py-3.5 font-semibold">Version</th>
+              <th className="px-5 py-3.5 font-semibold">Format</th>
+              <th className="px-5 py-3.5 font-semibold">Fingerprint</th>
+              <th className="px-5 py-3.5 font-semibold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70 text-xs">
+          <tbody className="glass-divider text-xs">
+            {specs?.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-5 py-8 text-[#7B8192] text-center">
+                  No API specs uploaded yet. Upload one above to verify your routes.
+                </td>
+              </tr>
+            )}
             {specs?.map((s) => (
-              <tr key={s.id}>
-                <td className="px-4 py-3 font-semibold">{s.title}</td>
-                <td className="px-4 py-3">{s.version}</td>
-                <td className="px-4 py-3 uppercase text-slate-400">{s.spec_format}</td>
-                <td className="px-4 py-3 font-mono text-slate-400">{s.spec_sha256.slice(0, 16)}…</td>
-                <td className="px-4 py-3 text-right space-x-2">
+              <tr key={s.id} className="hover:bg-white/45 transition">
+                <td className="px-5 py-3.5 font-semibold text-[#111318]">{s.title}</td>
+                <td className="px-5 py-3.5 text-[#4A5060]">{s.version}</td>
+                <td className="px-5 py-3.5 uppercase text-[#7B8192]">{s.spec_format}</td>
+                <td className="px-5 py-3.5 font-mono text-[#7B8192]">
+                  {s.spec_sha256.slice(0, 14)}…
+                </td>
+                <td className="px-5 py-3.5 text-right space-x-2">
                   <button
                     onClick={() => setInspectSpecId(s.id)}
-                    className="px-2.5 py-1 rounded bg-indigo-600/20 border border-indigo-500/40 text-indigo-200"
+                    className="px-3 py-1.5 rounded-full btn-glass text-xs font-medium"
                   >
-                    Inspect Ops
+                    View routes
                   </button>
                   <button
                     onClick={() => deleteSpec.mutate(s.id)}
-                    className="px-2.5 py-1 rounded bg-rose-600/15 border border-rose-500/30 text-rose-300"
+                    className="px-3 py-1.5 rounded-full btn-danger-soft text-xs font-medium"
                   >
                     Delete
                   </button>
@@ -272,14 +278,14 @@ export default function SpecsPage() {
       </div>
 
       {specDetail && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
+        <div className="glass-panel rounded-[26px] p-6 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">
-              Operations in {specDetail.spec.title} (v{specDetail.spec.version})
+            <h2 className="text-sm font-semibold text-[#111318]">
+              Routes in {specDetail.spec.title} (v{specDetail.spec.version})
             </h2>
             <button
               onClick={() => setInspectSpecId(null)}
-              className="text-xs text-slate-400 hover:text-slate-200"
+              className="text-xs font-medium text-[#6B7182] hover:text-[#111318]"
             >
               Close
             </button>
@@ -288,20 +294,20 @@ export default function SpecsPage() {
             {specDetail.operations.map((op) => (
               <div
                 key={op.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#111318]/[0.06] bg-white/70 px-4 py-2.5"
               >
-                <span className="font-mono">
+                <span className="font-mono text-[#111318]">
                   <strong className="mr-2">{op.method}</strong>
                   {op.path_template}
                 </span>
                 <div className="flex items-center gap-2">
                   {op.is_deprecated && (
-                    <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-semibold">
-                      DEPRECATED
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#FDECEF] text-[#A92139] border border-[#F5C6CF] text-[11px] font-semibold">
+                      Retiring
                     </span>
                   )}
-                  <span className="text-slate-400">
-                    {op.requires_auth ? "Auth required" : "Public"}
+                  <span className="text-[#6B7182]">
+                    {op.requires_auth ? "Login needed" : "Public"}
                   </span>
                 </div>
               </div>
@@ -311,39 +317,44 @@ export default function SpecsPage() {
       )}
 
       {webhooks && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
-          <h2 className="text-sm font-semibold">CI/CD Webhook Clients (HMAC-SHA256)</h2>
+        <div className="glass-panel rounded-[26px] p-6 space-y-4">
+          <div>
+            <h2 className="text-sm font-semibold text-[#111318]">Auto-sync Webhooks (CI/CD)</h2>
+            <p className="text-xs text-[#7B8192]">
+              Let GitHub Actions push your latest spec automatically whenever you deploy.
+            </p>
+          </div>
           <form onSubmit={onCreateWebhook} className="flex flex-wrap gap-2">
             <input
               value={webhookName}
               onChange={(e) => setWebhookName(e.target.value)}
-              placeholder="github-actions-orders"
+              placeholder="github-actions-my-app"
               required
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs flex-1 min-w-52"
+              className="rounded-full glass-input px-4 py-2 text-xs flex-1 min-w-52"
             />
             <button
               type="submit"
               disabled={!selectedService || !webhookName.trim()}
-              className="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 disabled:opacity-50"
+              className="px-4 py-2 rounded-full text-xs font-semibold btn-mint-soft disabled:opacity-45"
             >
-              Create Webhook Client
+              Create webhook
             </button>
           </form>
-          <div className="space-y-1.5 text-xs">
+          <div className="space-y-2 text-xs">
             {webhooks.map((w) => (
               <div
                 key={w.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#111318]/[0.06] bg-white/70 px-4 py-2.5"
               >
                 <div>
-                  <span className="font-semibold">{w.name}</span>
-                  <span className="font-mono text-slate-400 ml-3">prefix: {w.secret_prefix}…</span>
+                  <span className="font-semibold text-[#111318]">{w.name}</span>
+                  <span className="font-mono text-[#7B8192] ml-3">prefix: {w.secret_prefix}…</span>
                 </div>
                 <button
                   onClick={() => rotateWebhook.mutate(w.id)}
-                  className="px-2.5 py-1 rounded bg-amber-600/20 border border-amber-500/40 text-amber-200"
+                  className="px-3 py-1 rounded-full btn-amber-soft text-xs font-medium"
                 >
-                  Rotate Secret
+                  Rotate secret
                 </button>
               </div>
             ))}

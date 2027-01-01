@@ -16,7 +16,7 @@ import type { ApiClassification, EndpointDetailPayload, PolicyAction } from "@/t
 export default function EndpointDetailPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
-  const [reason, setReason] = useState("Verified risk via drift inspector");
+  const [reason, setReason] = useState("Reviewed route details");
   const [ownerTeam, setOwnerTeam] = useState("");
   const [notes, setNotes] = useState("");
   const [overrideClass, setOverrideClass] = useState<string>("");
@@ -39,7 +39,7 @@ export default function EndpointDetailPage() {
         }),
       }),
     onSuccess: () => {
-      setFeedback("Policy submitted successfully.");
+      setFeedback("Safety rule submitted.");
       void queryClient.invalidateQueries({ queryKey: ["endpoint", id] });
       void queryClient.invalidateQueries({ queryKey: ["policies"] });
     },
@@ -55,11 +55,11 @@ export default function EndpointDetailPage() {
         body: JSON.stringify({ reason, version }),
       }),
     onSuccess: () => {
-      setFeedback("Endpoint added to protected allowlist.");
+      setFeedback("Marked as protected so it won't be blocked.");
       void queryClient.invalidateQueries({ queryKey: ["endpoint", id] });
     },
     onError: (err) => {
-      setFeedback(err instanceof ApiError ? err.message : "Allowlist failed.");
+      setFeedback(err instanceof ApiError ? err.message : "Could not protect route.");
     },
   });
 
@@ -75,19 +75,21 @@ export default function EndpointDetailPage() {
       });
     },
     onSuccess: () => {
-      setFeedback("Endpoint metadata updated (optimistic lock passed).");
+      setFeedback("Details saved.");
       setOwnerTeam("");
       setNotes("");
       setOverrideClass("");
       void queryClient.invalidateQueries({ queryKey: ["endpoint", id] });
     },
     onError: (err) => {
-      setFeedback(err instanceof ApiError ? err.message : "Update failed.");
+      setFeedback(err instanceof ApiError ? err.message : "Save failed.");
     },
   });
 
   if (isLoading || !data) {
-    return <div className="text-sm text-slate-400">Loading endpoint details...</div>;
+    return (
+      <div className="py-12 text-center text-sm text-[#6B7182]">Loading route details...</div>
+    );
   }
 
   const ep = data.endpoint;
@@ -101,85 +103,93 @@ export default function EndpointDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <Link href="/endpoints" className="text-xs text-indigo-300 hover:underline">
-            ← Back to API Inventory
-          </Link>
-          <h1 className="font-mono text-xl font-bold break-all">
-            {ep.method} {ep.path_template}
-          </h1>
-          <div className="flex flex-wrap gap-2">
-            <ClassificationBadge value={ep.classification} />
-            <SeverityBadge value={ep.severity} />
-            <EnforcementBadge value={ep.enforcement_state} />
-            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-bold tabular-nums">
-              Risk {ep.risk_score}/100
-            </span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-              v{ep.version}
-            </span>
-          </div>
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="space-y-2.5">
+        <Link
+          href="/endpoints"
+          className="inline-flex text-xs font-medium text-[#5F6575] hover:text-[#111318]"
+        >
+          ← Back to API Routes
+        </Link>
+        <h1 className="font-mono text-2xl font-bold break-all text-[#111318]">
+          {ep.method} {ep.path_template}
+        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <ClassificationBadge value={ep.classification} />
+          <SeverityBadge value={ep.severity} />
+          <EnforcementBadge value={ep.enforcement_state} />
+          <span className="text-xs px-3 py-0.5 rounded-full bg-white/80 border border-[#111318]/[0.08] font-bold tabular-nums text-[#111318]">
+            Score {ep.risk_score}/100
+          </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
-          <h2 className="text-sm font-semibold">Risk Score Breakdown</h2>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div>Lifecycle: +{breakdown.lifecycle ?? 0}</div>
-            <div>Auth Exposure: +{breakdown.auth_exposure ?? 0}</div>
-            <div>Sensitive Surface: +{breakdown.sensitive_surface ?? 0}</div>
-            <div>Contract Drift: +{breakdown.contract_drift ?? 0}</div>
-            <div>Traffic / Anomalies: +{breakdown.traffic_anomalies ?? 0}</div>
+        <div className="glass-panel rounded-[26px] p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-[#111318]">Why this score?</h2>
+          <div className="grid grid-cols-2 gap-2 text-xs text-[#4A5060]">
+            <div className="rounded-xl bg-white/65 border border-[#111318]/[0.05] px-3 py-2">
+              Status: <strong className="text-[#111318]">+{breakdown.lifecycle ?? 0}</strong>
+            </div>
+            <div className="rounded-xl bg-white/65 border border-[#111318]/[0.05] px-3 py-2">
+              Login exposure:{" "}
+              <strong className="text-[#111318]">+{breakdown.auth_exposure ?? 0}</strong>
+            </div>
+            <div className="rounded-xl bg-white/65 border border-[#111318]/[0.05] px-3 py-2">
+              Sensitive path:{" "}
+              <strong className="text-[#111318]">+{breakdown.sensitive_surface ?? 0}</strong>
+            </div>
+            <div className="rounded-xl bg-white/65 border border-[#111318]/[0.05] px-3 py-2">
+              Drift / Alerts:{" "}
+              <strong className="text-[#111318]">
+                +{(breakdown.contract_drift ?? 0) + (breakdown.traffic_anomalies ?? 0)}
+              </strong>
+            </div>
           </div>
-          <ul className="space-y-1 text-xs text-slate-300 pt-2 border-t border-slate-800">
+          <ul className="space-y-1.5 text-xs text-[#5F6575] pt-3 border-t border-[#111318]/[0.06]">
             {(breakdown.reasons ?? []).map((r) => (
               <li key={r}>• {r}</li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
-          <h2 className="text-sm font-semibold">Spec Contract vs Observed Traffic</h2>
-          <div className="text-xs space-y-2">
+        <div className="glass-panel rounded-[26px] p-6 space-y-3">
+          <h2 className="text-sm font-semibold text-[#111318]">Traffic &amp; Spec Summary</h2>
+          <div className="text-xs space-y-2 text-[#4A5060]">
             <div>
-              <span className="text-slate-400">OpenAPI match:</span>{" "}
-              {spec
-                ? spec.is_deprecated
-                  ? "Matched (DEPRECATED)"
-                  : "Matched (Active)"
-                : "NONE (Shadow)"}
+              <span className="text-[#8B91A1]">Listed in API spec:</span>{" "}
+              <strong className="text-[#111318]">
+                {spec ? (spec.is_deprecated ? "Yes (Marked retiring)" : "Yes (Active)") : "No"}
+              </strong>
             </div>
             <div>
-              <span className="text-slate-400">Allowed query keys:</span>{" "}
+              <span className="text-[#8B91A1]">Query keys allowed:</span>{" "}
               {spec?.allowed_query_params.join(", ") || "—"}
             </div>
             <div>
-              <span className="text-slate-400">Observed query keys:</span>{" "}
+              <span className="text-[#8B91A1]">Query keys seen:</span>{" "}
               {ep.observed_query_keys.join(", ") || "—"}
             </div>
             <div>
-              <span className="text-slate-400">Total / Auth / Unauth 2xx:</span>{" "}
-              <span className="tabular-nums font-semibold">
+              <span className="text-[#8B91A1]">Visits (total / logged-in / open 2xx):</span>{" "}
+              <strong className="tabular-nums text-[#111318]">
                 {ep.total_requests} / {ep.auth_seen_count} / {ep.unauth_2xx_count}
-              </span>
+              </strong>
             </div>
             <div>
-              <span className="text-slate-400">4xx / 5xx Errors:</span>{" "}
+              <span className="text-[#8B91A1]">Errors (4xx / 5xx):</span>{" "}
               <span className="tabular-nums">
                 {ep.error_4xx_count} / {ep.error_5xx_count}
               </span>
             </div>
             {statusEntries.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-1.5 pt-2">
                 {statusEntries.map(([code, cnt]) => (
                   <span
                     key={code}
-                    className="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 font-mono"
+                    className="px-2.5 py-1 rounded-full bg-white/80 border border-[#111318]/[0.08] font-mono text-[11px]"
                   >
-                    {code}: {cnt}
+                    HTTP {code}: {cnt}
                   </span>
                 ))}
               </div>
@@ -188,100 +198,97 @@ export default function EndpointDetailPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
-        <h2 className="text-sm font-semibold">Safe Enforcement Actions</h2>
+      <div className="glass-panel rounded-[26px] p-6 space-y-4">
+        <h2 className="text-sm font-semibold text-[#111318]">Quick Actions</h2>
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Required audit reason..."
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+          placeholder="Short note explaining why (saved to Activity Log)..."
+          className="w-full rounded-2xl glass-input px-4 py-2.5 text-xs"
         />
         <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => policyMutation.mutate("DEPRECATION_HEADERS")}
-            className="px-3 py-2 rounded-lg text-xs font-semibold bg-amber-600/20 border border-amber-500/40 text-amber-200 hover:bg-amber-600/30"
+            onClick={() => allowlistMutation.mutate(ep.version)}
+            className="px-4 py-2 rounded-full text-xs font-semibold btn-mint-soft"
           >
-            Add Deprecation Headers
+            Mark as Protected
+          </button>
+          <button
+            onClick={() => policyMutation.mutate("DEPRECATION_HEADERS")}
+            className="px-4 py-2 rounded-full text-xs font-semibold btn-amber-soft"
+          >
+            Add Warning Header
           </button>
           <button
             onClick={() => policyMutation.mutate("RATE_LIMIT")}
-            className="px-3 py-2 rounded-lg text-xs font-semibold bg-orange-600/20 border border-orange-500/40 text-orange-200 hover:bg-orange-600/30"
+            className="px-4 py-2 rounded-full text-xs font-semibold btn-glass"
           >
-            Rate Limit (5/min)
+            Slow Down (5/min)
           </button>
           <button
             onClick={() => policyMutation.mutate("QUARANTINE")}
-            className="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-600/20 border border-rose-500/40 text-rose-200 hover:bg-rose-600/30"
+            className="px-4 py-2 rounded-full text-xs font-semibold btn-danger-soft"
           >
-            Quarantine Endpoint
-          </button>
-          <button
-            onClick={() => allowlistMutation.mutate(ep.version)}
-            className="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-600/30"
-          >
-            Allowlist (Protect)
+            Block Route
           </button>
         </div>
-        {feedback && <p className="text-xs text-indigo-300">{feedback}</p>}
+        {feedback && <p className="text-xs font-medium text-[#1A589E]">{feedback}</p>}
       </div>
 
-      <form
-        onSubmit={onUpdateMeta}
-        className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3"
-      >
-        <h2 className="text-sm font-semibold">Metadata &amp; Classification Override</h2>
+      <form onSubmit={onUpdateMeta} className="glass-panel rounded-[26px] p-6 space-y-4">
+        <h2 className="text-sm font-semibold text-[#111318]">Edit Notes or Status</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <input
             value={ownerTeam}
             onChange={(e) => setOwnerTeam(e.target.value)}
-            placeholder={`Owner team (current: ${ep.owner_team ?? "unassigned"})`}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+            placeholder={`Team owner (current: ${ep.owner_team ?? "unassigned"})`}
+            className="rounded-2xl glass-input px-4 py-2.5"
           />
           <select
             value={overrideClass}
             onChange={(e) => setOverrideClass(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+            className="rounded-2xl glass-input px-4 py-2.5"
           >
-            <option value="">Keep classification ({ep.classification})</option>
-            <option value="DOCUMENTED">DOCUMENTED</option>
-            <option value="SHADOW">SHADOW</option>
-            <option value="DEPRECATED">DEPRECATED</option>
-            <option value="ZOMBIE">ZOMBIE</option>
-            <option value="ORPHAN">ORPHAN</option>
+            <option value="">Keep current status</option>
+            <option value="DOCUMENTED">Verified (Documented)</option>
+            <option value="SHADOW">Undocumented (Shadow)</option>
+            <option value="DEPRECATED">Retiring (Deprecated)</option>
+            <option value="ZOMBIE">Old &amp; Active (Zombie)</option>
+            <option value="ORPHAN">Unused (Orphan)</option>
           </select>
         </div>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder={ep.notes || "Add investigation notes..."}
+          placeholder={ep.notes || "Write a short note for your team..."}
           rows={2}
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs"
+          className="w-full rounded-2xl glass-input px-4 py-2.5 text-xs"
         />
         <button
           type="submit"
-          className="px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600/25 border border-indigo-500/40 text-indigo-200 hover:bg-indigo-600/35"
+          className="px-5 py-2 rounded-full text-xs font-semibold btn-dark"
         >
-          Save Metadata (Optimistic Lock v{ep.version})
+          Save changes
         </button>
       </form>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
-        <h2 className="text-sm font-semibold">Policy History</h2>
+      <div className="glass-panel rounded-[26px] p-6 space-y-3">
+        <h2 className="text-sm font-semibold text-[#111318]">Rule History</h2>
         {data.policy_history.length === 0 ? (
-          <p className="text-xs text-slate-400">No policies recorded for this endpoint.</p>
+          <p className="text-xs text-[#8B91A1]">No safety rules applied to this route yet.</p>
         ) : (
           <div className="space-y-2">
             {data.policy_history.map((p) => (
               <div
                 key={p.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#111318]/[0.06] bg-white/70 px-4 py-2.5 text-xs"
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold">{p.action}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-[#111318]">{p.action}</span>
                   <PolicyStatusBadge value={p.status} />
-                  <span className="text-slate-400">{p.reason}</span>
+                  <span className="text-[#6B7182]">{p.reason}</span>
                 </div>
-                <span className="text-slate-500">{p.sync_state}</span>
+                <span className="text-[#8B91A1]">{p.sync_state}</span>
               </div>
             ))}
           </div>

@@ -3,68 +3,107 @@
 import type { ApiClassification, EnforcementState, PolicyStatus, RiskSeverity } from "@/types/api";
 
 const CLASS_STYLES: Record<ApiClassification, string> = {
-  DOCUMENTED: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  SHADOW: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  DEPRECATED: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  ZOMBIE: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  ORPHAN: "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  PROBE_NOISE: "bg-slate-500/20 text-slate-300 border-slate-500/30",
-  ALLOWLISTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  DOCUMENTED: "bg-[#E7F2FE] text-[#1A589E] border-[#C6DFF9]",
+  SHADOW: "bg-[#FFF5DE] text-[#8F5C06] border-[#F4DDA3]",
+  DEPRECATED: "bg-[#FFF0E5] text-[#A24B12] border-[#F5D3B8]",
+  ZOMBIE: "bg-[#FDECEF] text-[#A92139] border-[#F5C6CF]",
+  ORPHAN: "bg-[#F1EDFE] text-[#5B3CA6] border-[#DBD0FA]",
+  PROBE_NOISE: "bg-[#F1F2F7] text-[#5E6474] border-[#E0E3EC]",
+  ALLOWLISTED: "bg-[#E7F7EF] text-[#146340] border-[#BBEAD1]",
+};
+
+const CLASS_LABELS: Record<ApiClassification, string> = {
+  DOCUMENTED: "Verified",
+  SHADOW: "Undocumented",
+  DEPRECATED: "Retiring",
+  ZOMBIE: "Old & Active",
+  ORPHAN: "Unused",
+  PROBE_NOISE: "Bot Noise",
+  ALLOWLISTED: "Protected",
 };
 
 const SEV_STYLES: Record<RiskSeverity, string> = {
-  LOW: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  MEDIUM: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  HIGH: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  CRITICAL: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  LOW: "bg-[#E7F7EF] text-[#146340] border-[#BBEAD1]",
+  MEDIUM: "bg-[#E7F2FE] text-[#1A589E] border-[#C6DFF9]",
+  HIGH: "bg-[#FFF5DE] text-[#8F5C06] border-[#F4DDA3]",
+  CRITICAL: "bg-[#FDECEF] text-[#A92139] border-[#F5C6CF]",
 };
 
 const ENF_STYLES: Record<EnforcementState, string> = {
-  MONITOR: "bg-slate-700/60 text-slate-200 border-slate-600",
-  DEPRECATION_HEADERS: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  RATE_LIMITED: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  IP_RESTRICTED: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-  QUARANTINED: "bg-rose-500/20 text-rose-200 border-rose-500/40",
-  ALLOWLISTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  MONITOR: "bg-[#F1F2F7] text-[#4E5464] border-[#DFE2EC]",
+  DEPRECATION_HEADERS: "bg-[#FFF5DE] text-[#8F5C06] border-[#F4DDA3]",
+  RATE_LIMITED: "bg-[#FFF0E5] text-[#A24B12] border-[#F5D3B8]",
+  IP_RESTRICTED: "bg-[#F1EDFE] text-[#5B3CA6] border-[#DBD0FA]",
+  QUARANTINED: "bg-[#FDECEF] text-[#A92139] border-[#F5C6CF]",
+  ALLOWLISTED: "bg-[#E7F7EF] text-[#146340] border-[#BBEAD1]",
+};
+
+const ENF_LABELS: Record<EnforcementState, string> = {
+  MONITOR: "Watching",
+  DEPRECATION_HEADERS: "Warned",
+  RATE_LIMITED: "Slowed",
+  IP_RESTRICTED: "Restricted",
+  QUARANTINED: "Blocked",
+  ALLOWLISTED: "Safe",
 };
 
 const POLICY_STYLES: Record<PolicyStatus, string> = {
-  PENDING_APPROVAL: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  ACTIVE: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  DRY_RUN: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  FAILED: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  ROLLED_BACK: "bg-slate-600/40 text-slate-300 border-slate-500/40",
-  EXPIRED: "bg-violet-500/15 text-violet-300 border-violet-500/30",
+  PENDING_APPROVAL: "bg-[#FFF5DE] text-[#8F5C06] border-[#F4DDA3]",
+  ACTIVE: "bg-[#E7F7EF] text-[#146340] border-[#BBEAD1]",
+  DRY_RUN: "bg-[#E7F2FE] text-[#1A589E] border-[#C6DFF9]",
+  FAILED: "bg-[#FDECEF] text-[#A92139] border-[#F5C6CF]",
+  ROLLED_BACK: "bg-[#F1F2F7] text-[#5E6474] border-[#DFE2EC]",
+  EXPIRED: "bg-[#F1EDFE] text-[#5B3CA6] border-[#DBD0FA]",
+};
+
+const POLICY_LABELS: Record<PolicyStatus, string> = {
+  PENDING_APPROVAL: "Waiting",
+  ACTIVE: "Active",
+  DRY_RUN: "Preview",
+  FAILED: "Failed",
+  ROLLED_BACK: "Undone",
+  EXPIRED: "Expired",
 };
 
 export function ClassificationBadge({ value }: { value: ApiClassification }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${CLASS_STYLES[value]}`}>
-      {value}
+    <span
+      title={value}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${CLASS_STYLES[value]}`}
+    >
+      {CLASS_LABELS[value]}
     </span>
   );
 }
 
 export function SeverityBadge({ value }: { value: RiskSeverity }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${SEV_STYLES[value]}`}>
-      {value}
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${SEV_STYLES[value]}`}
+    >
+      {value.charAt(0) + value.slice(1).toLowerCase()}
     </span>
   );
 }
 
 export function EnforcementBadge({ value }: { value: EnforcementState }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${ENF_STYLES[value]}`}>
-      {value}
+    <span
+      title={value}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${ENF_STYLES[value]}`}
+    >
+      {ENF_LABELS[value]}
     </span>
   );
 }
 
 export function PolicyStatusBadge({ value }: { value: PolicyStatus }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${POLICY_STYLES[value]}`}>
-      {value}
+    <span
+      title={value}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${POLICY_STYLES[value]}`}
+    >
+      {POLICY_LABELS[value]}
     </span>
   );
 }
